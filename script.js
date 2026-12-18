@@ -992,7 +992,7 @@ function getHousePosition() {
 
     return {
 
-        x: width * 0.06,
+        x: width * 0.02,
 
         y: groundY - 95 * houseScale,
 
