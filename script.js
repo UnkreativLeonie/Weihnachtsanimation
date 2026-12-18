@@ -1452,3 +1452,7 @@ startButton.addEventListener(
     "click",
     startExperience
 );
+
+// Canvas beim Laden der Seite initialisieren
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
