@@ -17,7 +17,6 @@ let groundY;
 let animationStarted = false;
 let startTime = 0;
 let time = 0;
-
 let animationFrame;
 let greetingPixels = null;
 
@@ -48,6 +47,7 @@ const totalFlightTime =
 // CANVAS AN GRÖSSE ANPASSEN
 // =====================================
 
+
 function resizeCanvas() {
 
     width = window.innerWidth;
@@ -58,8 +58,11 @@ function resizeCanvas() {
         2
     );
 
-    canvas.width = width * pixelRatio;
-    canvas.height = height * pixelRatio;
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
 
     ctx.setTransform(
         pixelRatio,
@@ -81,13 +84,10 @@ function resizeCanvas() {
 
     groundY = height * 0.80;
 
+    // Begrüßung bei Größenänderung neu erzeugen
     greetingPixels = null;
-
 }
 
-window.addEventListener("resize", resizeCanvas);
-
-resizeCanvas();
 
 
 // =====================================
@@ -1211,7 +1211,13 @@ function getTeamPosition(elapsed) {
 // =====================================
 
 
+
 function createGreetingPixels() {
+
+    const pixelRatio = Math.min(
+        window.devicePixelRatio || 1,
+        2
+    );
 
     const fontSize = Math.min(
         58,
@@ -1219,11 +1225,15 @@ function createGreetingPixels() {
     );
 
     const offscreen = document.createElement("canvas");
-
     const offCtx = offscreen.getContext("2d");
 
-    offscreen.width = Math.ceil(width * 0.92);
-    offscreen.height = Math.ceil(fontSize * 2.2);
+    const logicalWidth = Math.ceil(width * 0.92);
+    const logicalHeight = Math.ceil(fontSize * 2.2);
+
+    offscreen.width = Math.ceil(logicalWidth * pixelRatio);
+    offscreen.height = Math.ceil(logicalHeight * pixelRatio);
+
+    offCtx.scale(pixelRatio, pixelRatio);
 
     offCtx.font =
         `italic 600 ${fontSize}px Georgia, serif`;
@@ -1235,9 +1245,9 @@ function createGreetingPixels() {
 
     offCtx.fillText(
         "Frohe Weihnachten!",
-        offscreen.width / 2,
-        offscreen.height / 2,
-        offscreen.width
+        logicalWidth / 2,
+        logicalHeight / 2,
+        logicalWidth
     );
 
     const imageData = offCtx.getImageData(
@@ -1251,17 +1261,9 @@ function createGreetingPixels() {
 
     const pixelSize = 4;
 
-    for (
-        let y = 0;
-        y < offscreen.height;
-        y += pixelSize
-    ) {
+    for (let y = 0; y < offscreen.height; y += pixelSize) {
 
-        for (
-            let x = 0;
-            x < offscreen.width;
-            x += pixelSize
-        ) {
+        for (let x = 0; x < offscreen.width; x += pixelSize) {
 
             const index =
                 (y * offscreen.width + x) * 4;
@@ -1270,15 +1272,12 @@ function createGreetingPixels() {
 
             if (alpha > 80) {
 
-                // Zufällige, aber reproduzierbare Reihenfolge
                 const random =
                     Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
 
                 const noise = random - Math.floor(random);
 
-                // Entfernung zur Mitte
                 const dx = x - offscreen.width / 2;
-
                 const dy = y - offscreen.height / 2;
 
                 const distance = Math.sqrt(
@@ -1287,19 +1286,16 @@ function createGreetingPixels() {
 
                 pixels.push({
 
-                    x,
-                    y,
+                    x: x / pixelRatio,
+                    y: y / pixelRatio,
 
                     alpha: alpha / 255,
 
                     order: distance * 0.35 + noise * 100
 
                 });
-
             }
-
         }
-
     }
 
     pixels.sort((a, b) => a.order - b.order);
@@ -1308,20 +1304,20 @@ function createGreetingPixels() {
 
         pixels,
 
-        width: offscreen.width,
+        width: logicalWidth,
+        height: logicalHeight,
 
-        height: offscreen.height,
-
-        pixelSize
+        pixelSize: pixelSize / pixelRatio
 
     };
-
 }
+
 
 
 // =====================================
 // SCHRIFTZUG: ANIMATION
 // =====================================
+
 
 function drawGreeting(elapsed) {
 
@@ -1338,9 +1334,7 @@ function drawGreeting(elapsed) {
     );
 
     if (!greetingPixels) {
-
         greetingPixels = createGreetingPixels();
-
     }
 
     const data = greetingPixels;
@@ -1357,9 +1351,7 @@ function drawGreeting(elapsed) {
 
     ctx.save();
 
-    // Dezenter goldener Schimmer
     ctx.shadowColor = "#e7bd67";
-
     ctx.shadowBlur = 12 * scale;
 
     for (let i = 0; i < visibleCount; i++) {
@@ -1367,60 +1359,17 @@ function drawGreeting(elapsed) {
         const pixel = data.pixels[i];
 
         ctx.globalAlpha = pixel.alpha;
-
         ctx.fillStyle = "#fff5d6";
 
         ctx.fillRect(
-
             startX + pixel.x,
-
             startY + pixel.y,
-
             data.pixelSize + 0.5,
-
             data.pixelSize + 0.5
-
         );
-
     }
 
     ctx.restore();
-
-
-    // Nach der Animation wird der Schriftzug sauber dargestellt
-    /*if (progress >= 1) {
-
-        ctx.save();
-
-        ctx.textAlign = "center";
-
-        ctx.textBaseline = "middle";
-
-        const fontSize = Math.min(
-            58,
-            Math.max(27, width * 0.085)
-        );
-
-        ctx.font =
-            `italic 600 ${fontSize}px Georgia, serif`;
-
-        ctx.shadowColor = "#e7bd67";
-
-        ctx.shadowBlur = 15;
-
-        ctx.fillStyle = "#fff5d6";
-
-        ctx.fillText(
-            "Frohe Weihnachten!",
-            width / 2,
-            height * 0.36,
-            width * 0.92
-        );
-
-        ctx.restore();
-
-    }*/
-
 }
 
 
