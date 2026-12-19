@@ -405,18 +405,32 @@ function drawHouse(x, y, s) {
     ctx.fillRect(0, 20, 110, 5);
     ctx.fillRect(15, 10, 80, 5);
 
-    // Fensterlicht
+    // Fensterlicht wird nach der Landung heller
+    const timeSinceLanding = time - totalFlightTime;
+
+    const windowGlow = Math.min(
+        1,
+        Math.max(0, timeSinceLanding / 700)
+    );
+
     const light =
-        0.85 + Math.sin(time / 600) * 0.1;
+        0.85 +
+        Math.sin(time / 600) * 0.05 +
+        windowGlow * 0.1;
+
+    ctx.save();
 
     ctx.globalAlpha = light;
+
+    ctx.shadowColor = "#ffcf70";
+    ctx.shadowBlur = 12 * scale * windowGlow;
 
     ctx.fillStyle = "#ffcf70";
 
     ctx.fillRect(22, 45, 20, 20);
     ctx.fillRect(65, 45, 20, 20);
 
-    ctx.globalAlpha = 1;
+    ctx.restore();
 
     // Fensterrahmen
     ctx.fillStyle = "#49332f";
@@ -427,8 +441,25 @@ function drawHouse(x, y, s) {
     ctx.fillRect(73, 45, 4, 20);
     ctx.fillRect(65, 53, 20, 4);
 
-    // Tür
-    ctx.fillStyle = "#49332f";
+    // =================================
+    // TÜR UND WEIHNACHTSBAUM
+    // =================================
+
+    // Tür öffnet sich etwas nach der Landung
+
+    const doorStart = totalFlightTime + 1200;
+    const doorDuration = 1200;
+
+    const doorProgress = easeInOut(
+        Math.min(
+            1,
+            Math.max(0, (time - doorStart) / doorDuration)
+        )
+    );
+
+
+    // Dunkler Innenraum
+    ctx.fillStyle = "#211b20";
 
     ctx.fillRect(
         45,
@@ -437,19 +468,95 @@ function drawHouse(x, y, s) {
         30
     );
 
-    // Schornstein
-    ctx.fillStyle = "#49332f";
+
+    // Beleuchteter Innenraum
+    ctx.save();
+
+    ctx.globalAlpha = doorProgress;
+
+    ctx.fillStyle = "#ffcf70";
+
+    ctx.shadowColor = "#ffcf70";
+    ctx.shadowBlur = 15;
 
     ctx.fillRect(
-        75,
-        -15,
-        12,
-        25
+        45,
+        65,
+        20,
+        30
     );
 
     ctx.restore();
 
-}
+
+    // Kleiner Weihnachtsbaum hinter der Tür
+    ctx.save();
+
+    ctx.globalAlpha = doorProgress;
+
+    // Baumkrone
+    ctx.fillStyle = "#176344";
+
+    ctx.fillRect(49, 76, 12, 6);
+    ctx.fillRect(51, 71, 8, 6);
+    ctx.fillRect(53, 67, 4, 6);
+
+    // Baumstamm
+    ctx.fillStyle = "#80512e";
+
+    ctx.fillRect(54, 82, 4, 7);
+
+    // Weihnachtsbaumlichter
+    ctx.fillStyle = "#ff9875";
+
+    ctx.fillRect(51, 77, 3, 3);
+    ctx.fillRect(57, 73, 3, 3);
+    ctx.fillRect(55, 80, 3, 3);
+
+    // Baumspitze
+    //ctx.fillStyle = "#ffe8a3";
+
+    //ctx.fillRect(54, 64, 3, 3);
+
+    ctx.restore();
+
+
+    // Türblatt öffnet sich
+    const doorWidth = 20 - doorProgress * 15;
+
+    ctx.fillStyle = "#49332f";
+
+    ctx.fillRect(
+        45 + (20 - doorWidth),
+        65,
+        doorWidth,
+        30
+    );
+
+
+    // Türklinke
+    ctx.fillStyle = "#d6a64c";
+
+    ctx.fillRect(
+        45 + (20 - doorWidth) + 2,
+        80,
+        2,
+        3
+    );
+
+        // Schornstein
+        ctx.fillStyle = "#49332f";
+
+        ctx.fillRect(
+            75,
+            -15,
+            12,
+            25
+        );
+
+        ctx.restore();
+
+    }
 
 
 // =====================================
@@ -1372,6 +1479,79 @@ function drawGreeting(elapsed) {
     ctx.restore();
 }
 
+// =====================================
+// STERNSCHNUPPE
+// =====================================
+
+function drawShootingStar(elapsed) {
+
+    // Sternschnuppe startet mit dem Weihnachtsgruß
+    const startTime = totalFlightTime;
+
+    const duration = 1600;
+
+    const progress = (elapsed - startTime) / duration;
+
+    // Nur während der Animation zeichnen
+    if (progress < 0 || progress > 1) {
+        return;
+    }
+
+    // Bewegung über den Himmel
+    const x =
+        width * 0.12 + progress * width * 0.65;
+
+    const y =
+        height * 0.10 + progress * height * 0.16;
+
+    const size = 4 * scale;
+
+    ctx.save();
+
+    // Stern wird zum Ende hin transparenter
+    ctx.globalAlpha = 1 - progress * 0.5;
+
+    // Leuchtender Schweif
+    ctx.shadowColor = "#fff1bd";
+    ctx.shadowBlur = 12 * scale;
+
+    ctx.fillStyle = "#fff5d6";
+
+    ctx.fillRect(
+        x - 18 * scale,
+        y - 5 * scale,
+        14 * scale,
+        2 * scale
+    );
+
+    ctx.fillRect(
+        x - 9 * scale,
+        y - 3 * scale,
+        8 * scale,
+        2 * scale
+    );
+
+    // Sternenkopf
+    ctx.fillStyle = "#ffffff";
+
+    ctx.fillRect(
+        x,
+        y,
+        size,
+        size
+    );
+
+    // Kleiner Lichtpunkt
+    ctx.fillRect(
+        x + size,
+        y + size,
+        2 * scale,
+        2 * scale
+    );
+
+    ctx.restore();
+}
+
 
 // =====================================
 // GESAMTE SZENE ZEICHNEN
@@ -1380,6 +1560,9 @@ function drawGreeting(elapsed) {
 function drawScene(elapsed) {
 
     drawLandscape();
+
+    // Sternschnuppe im Hintergrund
+    drawShootingStar(elapsed);
 
     // Schnee
     drawSnow();
